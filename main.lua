@@ -1,49 +1,73 @@
 function _config()
 	---@type Usagi.Config
-	return { name = "Game", game_id = "com.usagiengine.YOURGAMENAME" }
-end
-
---idk where to put this, lua not having this built in is dumb
-function table.copy(t)
-	local u = {}
-	for k, v in pairs(t) do u[k] = v end
-	return setmetatable(u, getmetatable(t))
+	return {
+		name = "Game",
+		game_id = "com.usagiengine.YOURGAMENAME",
+		game_width = 320,
+		game_height = 240,
+		pixel_perfect = false,
+	}
 end
 
 VEC2 = require("vector") --vector2 (hump.vector)
 --MAF = require("maf") --vector3 (MAF) not actually using it here but I'll keep this line as a reminder if I need it later
+
+UTIL = require("util")
+
 ECS = require("ecs")
+GFX = require("graphics")
+POS = require("position")
 
 
 local debug_sel_ent = 1
-function Debug_update()
+function Debug_update(ecs, dt)
 	local entitiy_count = #State.ecs.ent
-	if input.pressed(input.LEFT) then debug_sel_ent = debug_sel_ent - 1 end
-	if input.pressed(input.RIGHT) then debug_sel_ent = debug_sel_ent + 1 end
+	if input.key_pressed(input.KEY_V) then debug_sel_ent = debug_sel_ent - 1 end
+	if input.key_pressed(input.KEY_B) then debug_sel_ent = debug_sel_ent + 1 end
 	if debug_sel_ent > 0 then debug_sel_ent = util.clamp(debug_sel_ent, 0, entitiy_count) else debug_sel_ent = 0 end
 
 	if input.pressed(input.BTN1) then
 		--M.create_entity { ecs = ecs, pos = { 0, 1 } }
-		State.ecs:create { pos = VEC2.new(10, 20), vel = VEC2.new(math.random() - 0.5, math.random() - 0.5), hp = 10 }
+		State.ecs:create { pos = VEC2.new(math.random(-140, 140), math.random(-100, 100)), vel = VEC2.new(math.random() - 0.5, math.random() - 0.5) * 5, hp = 10 }
 	end
 	if input.pressed(input.BTN2) and #State.ecs.ent > 0 then
 		--M.remove_entity(ecs, ecs.ent[1])
 		--State.ecs:remove(State.ecs.ent[1])
-		State.ecs:remove_idx(1)
+		State.ecs:remove_index(1)
 	end
 	if input.pressed(input.BTN3) and #State.ecs.ent > 0 and debug_sel_ent > 0 then
-		State.ecs:remove_idx(debug_sel_ent)
+		State.ecs:remove_index(debug_sel_ent)
 	end
-	if input.key_pressed(input.KEY_DELETE) then
-		State.ecs.ent = {}
+
+
+	if input.key_pressed(input.KEY_SPACE) and debug_sel_ent > 0 then
+		State.ecs:create {
+			pos = VEC2(10, 10),
+			parent_id = State.ecs.ent[debug_sel_ent].id,
+		}
+	end
+	if input.key_held(input.KEY_LSHIFT) then
+		local camspeed = 100 * dt
+		if input.held(input.UP) then State.camera.pos = State.camera.pos + VEC2(0, -camspeed) end
+		if input.held(input.DOWN) then State.camera.pos = State.camera.pos + VEC2(0, camspeed) end
+		if input.held(input.LEFT) then State.camera.pos = State.camera.pos + VEC2(-camspeed, 0) end
+		if input.held(input.RIGHT) then State.camera.pos = State.camera.pos + VEC2(camspeed, 0) end
+		if input.key_pressed(input.KEY_LCTRL) then State.camera.pos = VEC2(0, 0) end
 	end
 
 	for i, v in ipairs(State.ecs.ent) do
-		v.pos = v.pos + v.vel / 60
+		--v.pos = v.pos + v.vel / 60
 	end
 end
 
-function Debug_draw()
+function Debug_draw(ecs, dt)
+	local x1, y1, x2, y2 = UTIL.rect_to_points_vars(0, 0, usagi.GAME_W, usagi.GAME_H)
+	State.camera:line(x1 - 20, y1, x2 + 20, y1, gfx.COLOR_RED)
+	State.camera:line(x1 - 20, y2, x2 + 20, y2, gfx.COLOR_RED)
+	State.camera:line(x1, y1 - 20, x1, y2 + 20, gfx.COLOR_RED)
+	State.camera:line(x2, y1 - 20, x2, y2 + 20, gfx.COLOR_RED)
+
+
 	local s = string.format("Update Funcs %i, Draw Funcs %i", #State.ecs.update, #State.ecs.draw)
 	gfx.text(s, 10, 20, gfx.COLOR_WHITE)
 	local entitiy_count = #State.ecs.ent
@@ -67,8 +91,33 @@ function Debug_draw()
 			end
 			gfx.text(ss, 20, y, gfx.COLOR_GREEN)
 		end
+		if ent.pos ~= nil then
+			local ax, ay = State.camera:project_xy(ent.gpos.x, ent.gpos.y)
+			gfx.circ_fill(ax, ay, 10, gfx.COLOR_WHITE, 0.4)
+		end
 	end
 	gfx.text(s, 20, 30, gfx.COLOR_WHITE)
+
+
+	s = string.format("Camera: x %f y %f", State.camera.pos.x, State.camera.pos.y)
+	gfx.text(s, 20, 220, gfx.COLOR_ORANGE)
+
+
+	for i, v in ipairs(State.ecs.ent) do
+		if v.gpos == nil then goto continue end
+		local z = i
+		local x, y = State.camera:project_xy(v.gpos.x, v.gpos.y)
+
+		State.camera:queue_draw {
+			x = x,
+			y = y,
+			z = z,
+			t = GFX.cmd_type.CIRC,
+			size = 10,
+			color = gfx.COLOR_RED
+		}
+		::continue::
+	end
 end
 
 function _init()
@@ -76,7 +125,11 @@ function _init()
 	-- Stash mutable game state in a capitalized global like `State` so it
 	-- survives reloads; F5 calls _init again to reset.
 	State = {
-		ecs = ECS.create_ecs()
+		ecs = ECS.create_ecs(),
+		camera = GFX.new_default_camera(),
+	}
+	State.ecs.update = {
+		{ _table = "POS", func = "update" }
 	}
 	if usagi.IS_DEV then
 		table.insert(State.ecs.update, { _table = nil, func = "Debug_update" })
@@ -92,4 +145,5 @@ function _draw(dt)
 	gfx.clear(gfx.COLOR_BLACK)
 	gfx.text("Hello, Usagi!", 10, 10, gfx.COLOR_WHITE)
 	ECS.draw(State.ecs, dt)
+	GFX.camera_draw(State.camera)
 end
