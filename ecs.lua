@@ -34,6 +34,7 @@ function M.create_entity(self, arg)
 	table.insert(self.ent, ent)
 	self.id[id] = #self.ent -- always inserted at the end
 	self.next_id = id + 1
+	return ent
 end
 
 -- doesn't actually need a reference to the ecs but here becasue of consistency

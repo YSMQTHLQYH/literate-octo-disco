@@ -5,7 +5,7 @@ function _config()
 		game_id = "com.usagiengine.YOURGAMENAME",
 		game_width = 320,
 		game_height = 240,
-		pixel_perfect = false,
+		pixel_perfect = true,
 	}
 end
 
@@ -17,6 +17,7 @@ UTIL = require("util")
 ECS = require("ecs")
 GFX = require("graphics")
 POS = require("position")
+COLLISION = require("collision")
 
 
 local debug_sel_ent = 1
@@ -28,7 +29,18 @@ function Debug_update(ecs, dt)
 
 	if input.pressed(input.BTN1) then
 		--M.create_entity { ecs = ecs, pos = { 0, 1 } }
-		State.ecs:create { pos = VEC2.new(math.random(-140, 140), math.random(-100, 100)), vel = VEC2.new(math.random() - 0.5, math.random() - 0.5) * 5, hp = 10 }
+		local sp = State.ecs:create {
+			pos = VEC2.new(math.random(-140, 140), math.random(-100, 100)),
+			vel = VEC2.new(math.random() - 0.5, math.random() - 0.5) * 5,
+			hp = 10,
+		}
+		local rand = math.random(2)
+		if rand == 1 then
+			sp.hitbox = HITBOX.CIRC(1, 1, 20, VEC2(0, -5))
+		elseif rand == 2 then
+			sp.hitbox = HITBOX.AABB(1, 1, 50, 50, VEC2(0, -5))
+			print(sp.hitbox.w, sp.hitbox.h, sp.hitbox.r)
+		end
 	end
 	if input.pressed(input.BTN2) and #State.ecs.ent > 0 then
 		--M.remove_entity(ecs, ecs.ent[1])
@@ -94,6 +106,11 @@ function Debug_draw(ecs, dt)
 		if ent.pos ~= nil then
 			local ax, ay = State.camera:project_xy(ent.gpos.x, ent.gpos.y)
 			gfx.circ_fill(ax, ay, 10, gfx.COLOR_WHITE, 0.4)
+			local speed = 100 * dt
+			if input.held(input.UP) then ent.pos.y = ent.pos.y - speed end
+			if input.held(input.DOWN) then ent.pos.y = ent.pos.y + speed end
+			if input.held(input.LEFT) then ent.pos.x = ent.pos.x - speed end
+			if input.held(input.RIGHT) then ent.pos.x = ent.pos.x + speed end
 		end
 	end
 	gfx.text(s, 20, 30, gfx.COLOR_WHITE)
@@ -113,7 +130,7 @@ function Debug_draw(ecs, dt)
 			y = y,
 			z = z,
 			t = GFX.cmd_type.CIRC,
-			size = 10,
+			size = 100,
 			color = gfx.COLOR_RED
 		}
 		::continue::
@@ -129,7 +146,11 @@ function _init()
 		camera = GFX.new_default_camera(),
 	}
 	State.ecs.update = {
-		{ _table = "POS", func = "update" }
+		{ _table = "POS",       func = "update" },
+		{ _table = "COLLISION", func = "update" },
+	}
+	State.ecs.draw = {
+		{ _table = "COLLISION", func = "draw" },
 	}
 	if usagi.IS_DEV then
 		table.insert(State.ecs.update, { _table = nil, func = "Debug_update" })

@@ -61,6 +61,8 @@ M.cmd_type = {
     CIRC = 1,
     RECT = 2,
     SPRITE = 3,
+    LINE = 4,
+    CROSS = 5,
 }
 
 ---@class               draw_cmd
@@ -123,6 +125,24 @@ function M.camera_draw(self)
                 else
                     gfx.rect(cmd.x, cmd.y, w, h, cmd.color, cmd.alpha)
                 end
+            elseif cmd.t == M.cmd_type.CROSS then
+                local w = cmd.r or math.ceil((cmd.w or cmd.size) / 2)
+                local h = cmd.r or math.ceil((cmd.h or cmd.size) / 2)
+                local x1 = cmd.x - w - 1
+                local xc = cmd.x
+                local x2 = cmd.x + w
+                local y1 = cmd.y - h - 1
+                local yc = cmd.y
+                local y2 = cmd.y + h
+                if cmd.thickness ~= nil then
+                    gfx.line_ex(x1, yc, x2, yc, cmd.thickness, cmd.color, cmd.alpha)
+                    gfx.line_ex(xc, y1, xc, y2, cmd.thickness, cmd.color, cmd.alpha)
+                else
+                    gfx.line(x1, yc, x2, yc, cmd.color, cmd.alpha)
+                    gfx.line(xc, y1, xc, y2, cmd.color, cmd.alpha)
+                end
+            else
+                error("not implemented cmd_type" .. tostring(cmd.t))
             end
         end
     end
