@@ -77,9 +77,6 @@ local function base_component_update(ecs, dt)
 		e.index = i
 		if e.parent_id ~= nil then
 			--if ecs:ent_id(e.parent_id) == nil then error("invalid parent") end
-			print("pid" .. e.parent_id)
-			print("pindex" .. (ecs.id[e.parent_id] or "nil"))
-			print("ecsthing" .. tostring(ecs:ent_id(e.parent_id)))
 			if ecs.id[e.parent_id] == nil then e.queued_for_remove = true end
 		end
 		if e.gpos == nil and e.pos ~= nil then e.gpos = e.pos end

@@ -105,7 +105,6 @@ function M.update(ecs, dt)
 
                 local type_a = e.hitbox.t
                 local type_b = target.hitbox.t
-                print(type_a, type_b)
                 -- if bounding circles are both hitboxes being here is already a collision
                 if type_a == HITBOX.TYPE_CIRC and type_b == HITBOX.TYPE_CIRC then goto collision end
                 --lmao reusing Usagi.circ for the rects
@@ -122,7 +121,6 @@ function M.update(ecs, dt)
                     that.y = that.y - that.h / 2
                 end
                 if type_a == HITBOX.TYPE_AABB and type_b == HITBOX.TYPE_CIRC then
-                    print(this, that)
                     if util.circ_rect_overlap(that, this) then goto collision else goto next_target end
                 end
                 if type_a == HITBOX.TYPE_CIRC and type_b == HITBOX.TYPE_AABB then
@@ -164,7 +162,7 @@ function M.draw(ecs, dt)
             z = z,
             fill = true,
             color = color,
-            alpha = 0.6,
+            alpha = 0.35,
         }
         if v.hitbox.t == HITBOX.TYPE_CIRC then
             cmd.t = GFX.cmd_type.CIRC
@@ -184,7 +182,7 @@ function M.draw(ecs, dt)
             t = GFX.cmd_type.CROSS,
             r = 2,
             color = gfx.COLOR_WHITE,
-            alpha = 0.6
+            alpha = 0.6,
         }
         gfx.text(tostring(#v.hitbox.collisions), x + 3, y - 5, gfx.COLOR_WHITE)
         if v.hitbox.offset ~= nil then

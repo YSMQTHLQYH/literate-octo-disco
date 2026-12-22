@@ -18,6 +18,7 @@ ECS = require("ecs")
 GFX = require("graphics")
 POS = require("position")
 COLLISION = require("collision")
+HEALTH = require("health")
 
 
 local debug_sel_ent = 1
@@ -32,13 +33,13 @@ function Debug_update(ecs, dt)
 		local sp = State.ecs:create {
 			pos = VEC2.new(math.random(-140, 140), math.random(-100, 100)),
 			vel = VEC2.new(math.random() - 0.5, math.random() - 0.5) * 5,
-			hp = 10,
+			health = HEALTH(10),
 		}
 		local rand = math.random(2)
 		if rand == 1 then
-			sp.hitbox = HITBOX.CIRC(1, 1, 20, VEC2(0, -5))
+			sp.hitbox = HITBOX.CIRC(1, 1, 20, VEC2(0, -8))
 		elseif rand == 2 then
-			sp.hitbox = HITBOX.AABB(1, 1, 50, 50, VEC2(0, -5))
+			sp.hitbox = HITBOX.AABB(1, 1, 50, 50, VEC2(0, -8))
 			print(sp.hitbox.w, sp.hitbox.h, sp.hitbox.r)
 		end
 	end
@@ -52,6 +53,9 @@ function Debug_update(ecs, dt)
 	end
 
 
+	if input.key_pressed(input.KEY_H) and debug_sel_ent > 0 then
+		State.ecs.ent[debug_sel_ent].health.hp = State.ecs.ent[debug_sel_ent].health.hp - 1
+	end
 	if input.key_pressed(input.KEY_SPACE) and debug_sel_ent > 0 then
 		State.ecs:create {
 			pos = VEC2(10, 10),
@@ -72,7 +76,59 @@ function Debug_update(ecs, dt)
 	end
 end
 
+Test_align = nil
+local function draw_align_test(align)
+	local cmd = {
+		t = GFX.cmd_type.RECT,
+		x = 160,
+		y = 120,
+		w = 80,
+		h = 60,
+		r = 50,
+		z = 1000,
+		align = GFX.align.CENTER,
+		color = gfx.COLOR_GREEN,
+	}
+	State.camera:queue_draw(cmd)
+	cmd = {
+		t = GFX.cmd_type.RECT,
+		x = 160,
+		y = 120,
+		w = 80,
+		h = 60,
+		r = 50,
+		z = 1001,
+		fill = true,
+		color = gfx.COLOR_YELLOW,
+		alpha = 0.6,
+		align = align,
+	}
+	State.camera:queue_draw(cmd)
+	cmd = {
+		t = GFX.cmd_type.CROSS,
+		x = 160,
+		y = 120,
+		w = 80,
+		h = 60,
+		z = 1002,
+		fill = true,
+		color = gfx.COLOR_RED,
+		align = align,
+	}
+	State.camera:queue_draw(cmd)
+
+	gfx.text(tostring(align), 0, 200, gfx.COLOR_RED)
+end
+
+
 function Debug_draw(ecs, dt)
+	if input.key_pressed(input.KEY_O) then
+		if Test_align == nil then Test_align = 0 end
+		Test_align = Test_align + 1
+		if Test_align > 9 then Test_align = 1 end
+	end
+	if Test_align ~= nil then draw_align_test(Test_align) end
+
 	local x1, y1, x2, y2 = UTIL.rect_to_points_vars(0, 0, usagi.GAME_W, usagi.GAME_H)
 	State.camera:line(x1 - 20, y1, x2 + 20, y1, gfx.COLOR_RED)
 	State.camera:line(x1 - 20, y2, x2 + 20, y2, gfx.COLOR_RED)
@@ -148,9 +204,11 @@ function _init()
 	State.ecs.update = {
 		{ _table = "POS",       func = "update" },
 		{ _table = "COLLISION", func = "update" },
+		{ _table = "HEALTH",    func = "update" },
 	}
 	State.ecs.draw = {
 		{ _table = "COLLISION", func = "draw" },
+		{ _table = "HEALTH",    func = "draw" },
 	}
 	if usagi.IS_DEV then
 		table.insert(State.ecs.update, { _table = nil, func = "Debug_update" })

@@ -64,9 +64,21 @@ M.cmd_type = {
     LINE = 4,
     CROSS = 5,
 }
+---@class GFX.align
+M.align = {
+    TOP_LEFT  = 1,
+    TOP_MID   = 2,
+    TOP_RIGHT = 3,
+    MID_LEFT  = 4,
+    CENTER    = 5,
+    MID_RIGHT = 6,
+    BOT_LEFT  = 7,
+    BOT_MID   = 8,
+    BOT_RIGHT = 9,
+}
 
 ---@class               draw_cmd
----@field t          GFX.cmd_type
+---@field t             GFX.cmd_type
 ---@field x             number
 ---@field y             number
 ---@field z             integer --layer
@@ -78,6 +90,7 @@ M.cmd_type = {
 ---@field alpha?        number --nil for alpha 1 (opaque)
 ---@field thickness?    number
 ---@field fill?         boolean
+---@field align?        GFX.align --nil for whatever is defualt for cmd_type
 
 function M.drawn_layer_insert(self, cmd)
     local z = cmd.z or 0
@@ -108,38 +121,89 @@ function M.camera_draw(self)
         for i, cmd in ipairs(self.drawn_layer[z]) do
             if cmd.t == M.cmd_type.CIRC then
                 local r = cmd.r or cmd.size / 2
+                local x, y = cmd.x, cmd.y
+                local color, alpha = cmd.color, cmd.alpha
+                --align
+                local al = cmd.align
+                if al == nil then goto draw end
+                if al == M.align.TOP_LEFT or al == M.align.MID_LEFT or al == M.align.BOT_LEFT then
+                    x = x + r
+                elseif al == M.align.TOP_RIGHT or al == M.align.MID_RIGHT or al == M.align.BOT_RIGHT then
+                    x = x - r
+                end
+                if al == M.align.TOP_LEFT or al == M.align.TOP_MID or al == M.align.TOP_RIGHT then
+                    y = y + r
+                elseif al == M.align.BOT_LEFT or al == M.align.BOT_MID or al == M.align.BOT_RIGHT then
+                    y = y - r
+                end
+                --draw
+                ::draw::
                 if cmd.fill == true then
-                    gfx.circ_fill(cmd.x, cmd.y, r, cmd.color, cmd.alpha)
+                    gfx.circ_fill(x, y, r, color, alpha)
                 elseif cmd.thickness ~= nil then
-                    gfx.circ_ex(cmd.x, cmd.y, r, cmd.thickness, cmd.color, cmd.alpha)
+                    gfx.circ_ex(x, y, r, cmd.thickness, color, alpha)
                 else
-                    gfx.circ(cmd.x, cmd.y, r, cmd.color, cmd.alpha)
+                    gfx.circ(x, y, r, color, alpha)
                 end
             elseif cmd.t == M.cmd_type.RECT then
+                local x, y = cmd.x, cmd.y
                 local w = cmd.w or cmd.size
                 local h = cmd.h or cmd.size
+                local color, alpha = cmd.color, cmd.alpha
+                --align
+                local al = cmd.align
+                if al == nil then goto draw end
+                if al == M.align.TOP_RIGHT or al == M.align.MID_RIGHT or al == M.align.BOT_RIGHT then
+                    x = x - w
+                elseif al == M.align.TOP_MID or al == M.align.CENTER or al == M.align.BOT_MID then
+                    x = x - w / 2
+                end
+                if al == M.align.BOT_LEFT or al == M.align.BOT_MID or al == M.align.BOT_RIGHT then
+                    y = y - h
+                elseif al == M.align.MID_LEFT or al == M.align.CENTER or al == M.align.MID_RIGHT then
+                    y = y - h / 2
+                end
+                --draw
+                ::draw::
                 if cmd.fill == true then
-                    gfx.rect_fill(cmd.x, cmd.y, w, h, cmd.color, cmd.alpha)
+                    gfx.rect_fill(x, y, w, h, color, alpha)
                 elseif cmd.thickness ~= nil then
-                    gfx.rect_ex(cmd.x, cmd.y, w, h, cmd.thickness, cmd.color, cmd.alpha)
+                    gfx.rect_ex(x, y, w, h, cmd.thickness, color, alpha)
                 else
-                    gfx.rect(cmd.x, cmd.y, w, h, cmd.color, cmd.alpha)
+                    gfx.rect(x, y, w, h, color, alpha)
                 end
             elseif cmd.t == M.cmd_type.CROSS then
+                local x, y = cmd.x, cmd.y
                 local w = cmd.r or math.ceil((cmd.w or cmd.size) / 2)
                 local h = cmd.r or math.ceil((cmd.h or cmd.size) / 2)
-                local x1 = cmd.x - w - 1
-                local xc = cmd.x
-                local x2 = cmd.x + w
-                local y1 = cmd.y - h - 1
-                local yc = cmd.y
-                local y2 = cmd.y + h
+                local color, alpha = cmd.color, cmd.alpha
+                --align
+                local al = cmd.align
+                if al == nil then goto draw end
+                if al == M.align.TOP_LEFT or al == M.align.MID_LEFT or al == M.align.BOT_LEFT then
+                    x = x + w
+                elseif al == M.align.TOP_RIGHT or al == M.align.MID_RIGHT or al == M.align.BOT_RIGHT then
+                    x = x - w
+                end
+                if al == M.align.TOP_LEFT or al == M.align.TOP_MID or al == M.align.TOP_RIGHT then
+                    y = y + h
+                elseif al == M.align.BOT_LEFT or al == M.align.BOT_MID or al == M.align.BOT_RIGHT then
+                    y = y - h
+                end
+                --draw
+                ::draw::
+                local x1 = x - w - 1
+                local xc = x
+                local x2 = x + w
+                local y1 = y - h - 1
+                local yc = y
+                local y2 = y + h
                 if cmd.thickness ~= nil then
-                    gfx.line_ex(x1, yc, x2, yc, cmd.thickness, cmd.color, cmd.alpha)
-                    gfx.line_ex(xc, y1, xc, y2, cmd.thickness, cmd.color, cmd.alpha)
+                    gfx.line_ex(x1, yc, x2, yc, cmd.thickness, color, alpha)
+                    gfx.line_ex(xc, y1, xc, y2, cmd.thickness, color, alpha)
                 else
-                    gfx.line(x1, yc, x2, yc, cmd.color, cmd.alpha)
-                    gfx.line(xc, y1, xc, y2, cmd.color, cmd.alpha)
+                    gfx.line(x1, yc, x2, yc, color, alpha)
+                    gfx.line(xc, y1, xc, y2, color, alpha)
                 end
             else
                 error("not implemented cmd_type" .. tostring(cmd.t))
