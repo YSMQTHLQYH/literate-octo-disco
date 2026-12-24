@@ -19,6 +19,8 @@ GFX = require("graphics")
 POS = require("position")
 COLLISION = require("collision")
 HEALTH = require("health")
+DAMAGE = require("damage")
+PROJECTILE = require("projectile")
 
 
 local debug_sel_ent = 1
@@ -56,12 +58,22 @@ function Debug_update(ecs, dt)
 	if input.key_pressed(input.KEY_H) and debug_sel_ent > 0 then
 		State.ecs.ent[debug_sel_ent].health.hp = State.ecs.ent[debug_sel_ent].health.hp - 1
 	end
-	if input.key_pressed(input.KEY_SPACE) and debug_sel_ent > 0 then
+	if input.key_pressed(input.KEY_Q) and debug_sel_ent > 0 then
 		State.ecs:create {
 			pos = VEC2(10, 10),
 			parent_id = State.ecs.ent[debug_sel_ent].id,
 		}
 	end
+	if input.key_pressed(input.KEY_SPACE) then
+		State.ecs:create {
+			pos = VEC2(10, 10),
+			damage = DAMAGE(2, false),
+			projectile = PROJECTILE(-1, 1),
+			hitbox = HITBOX.CIRC(nil, 1, 30),
+		}
+	end
+
+
 	if input.key_held(input.KEY_LSHIFT) then
 		local camspeed = 100 * dt
 		if input.held(input.UP) then State.camera.pos = State.camera.pos + VEC2(0, -camspeed) end
@@ -202,9 +214,10 @@ function _init()
 		camera = GFX.new_default_camera(),
 	}
 	State.ecs.update = {
-		{ _table = "POS",       func = "update" },
-		{ _table = "COLLISION", func = "update" },
-		{ _table = "HEALTH",    func = "update" },
+		{ _table = "POS",        func = "update" },
+		{ _table = "COLLISION",  func = "update" },
+		{ _table = "PROJECTILE", func = "update" },
+		{ _table = "HEALTH",     func = "update" },
 	}
 	State.ecs.draw = {
 		{ _table = "COLLISION", func = "draw" },
