@@ -22,6 +22,8 @@ HEALTH = require("health")
 DAMAGE = require("damage")
 PROJECTILE = require("projectile")
 
+SPAWN = require("spawner")
+
 
 local debug_sel_ent = 1
 function Debug_update(ecs, dt)
@@ -36,6 +38,7 @@ function Debug_update(ecs, dt)
 			pos = VEC2.new(math.random(-140, 140), math.random(-100, 100)),
 			vel = VEC2.new(math.random() - 0.5, math.random() - 0.5) * 5,
 			health = HEALTH(10),
+			spawner = SPAWN(Test_cfg)
 		}
 		local rand = math.random(2)
 		if rand == 1 then
@@ -216,6 +219,7 @@ function _init()
 	State.ecs.update = {
 		{ _table = "POS",        func = "update" },
 		{ _table = "COLLISION",  func = "update" },
+		{ _table = "SPAWN",      func = "update" },
 		{ _table = "PROJECTILE", func = "update" },
 		{ _table = "HEALTH",     func = "update" },
 	}

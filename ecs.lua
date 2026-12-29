@@ -76,7 +76,7 @@ local function base_component_update(ecs, dt)
 	--TODO: find another time we loop through the entire array to sneak this in as an optimization
 	-- or just actually track this between update ticks
 	for _, e in ipairs(ecs.ent) do
-		if e.child_count <= 0 and e.remove_when_no_children == true then
+		if (e.child_count == nil or e.child_count <= 0) and e.remove_when_no_children == true then
 			e.queued_for_remove = true
 		end
 		e.child_count = 0
