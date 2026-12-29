@@ -73,11 +73,24 @@ end
 ]]
 
 local function base_component_update(ecs, dt)
+	--TODO: find another time we loop through the entire array to sneak this in as an optimization
+	-- or just actually track this between update ticks
+	for _, e in ipairs(ecs.ent) do
+		if e.child_count <= 0 and e.remove_when_no_children == true then
+			e.queued_for_remove = true
+		end
+		e.child_count = 0
+	end
+
 	for i, e in ipairs(ecs.ent) do
 		e.index = i
 		if e.parent_id ~= nil then
 			--if ecs:ent_id(e.parent_id) == nil then error("invalid parent") end
-			if ecs.id[e.parent_id] == nil then e.queued_for_remove = true end
+			if ecs.id[e.parent_id] == nil then
+				e.queued_for_remove = true
+			else
+				ecs.id[e.parent_id].child_count = ecs.id[e.parent_id].child_count + 1
+			end
 		end
 		if e.gpos == nil and e.pos ~= nil then e.gpos = e.pos end
 	end

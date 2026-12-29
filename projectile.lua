@@ -76,7 +76,7 @@ function M.update(ecs, dt)
             if cont == true then hold_alive = true end
             ::next_tar::
         end
-        print(#hit_list, hits_left, hold_alive)
+
         if inf == false then
             if proj.projectile.hit_count >= proj.projectile.pierce then
                 if hold_alive == false then

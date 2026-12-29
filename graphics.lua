@@ -77,7 +77,7 @@ M.align = {
     BOT_RIGHT = 9,
 }
 
----@class               draw_cmd
+---@class               GFX.draw_cmd
 ---@field t             GFX.cmd_type
 ---@field x             number
 ---@field y             number
