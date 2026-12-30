@@ -6,6 +6,7 @@ function _config()
 		game_width = 320,
 		game_height = 240,
 		pixel_perfect = true,
+		sprite_size = 8,
 	}
 end
 
@@ -39,7 +40,8 @@ function Debug_update(ecs, dt)
 			pos = VEC2.new(math.random(-40, 40), math.random(-30, 30)),
 			vel = VEC2.new(math.random() - 0.5, math.random() - 0.5) * 5,
 			health = HEALTH(10),
-			spawner = SPAWN(Test_cfg)
+			--spawner = SPAWN(Test_cfg)
+			spawner = SPAWN(Test_cfg_3)
 		}
 		local rand = math.random(2)
 		if rand == 1 then
@@ -195,11 +197,10 @@ function Debug_draw(ecs, dt)
 	for i, v in ipairs(State.ecs.ent) do
 		if v.gpos == nil then goto continue end
 		local z = 10
-		local x, y = State.camera:project_xy(v.gpos.x, v.gpos.y)
 
 		State.camera:queue_draw {
-			x = x,
-			y = y,
+			x = v.gpos.x,
+			y = v.gpos.y,
 			z = z,
 			t = GFX.cmd_type.CIRC,
 			size = 100,
@@ -208,6 +209,17 @@ function Debug_draw(ecs, dt)
 		}
 		::continue::
 	end
+
+	State.camera:queue_draw {
+		tx = 1,
+		ty = 0,
+		z = -1,
+		screen_coord = true,
+		t = GFX.cmd_type.RECT,
+		size = usagi.SPRITE_SIZE,
+		color = gfx.COLOR_RED,
+		alpha = 12,
+	}
 end
 
 function _init()

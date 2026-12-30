@@ -153,7 +153,7 @@ function M.draw(ecs, dt)
 
     for i, v in ipairs(State.ecs.ent) do
         if v.hitbox == nil or v.gpos == nil then goto continue end
-        local x, y = State.camera:project_xy(v.gpos.x, v.gpos.y)
+        local x, y = v.gpos.x, v.gpos.y
         local color = gfx.COLOR_GREEN
         if #v.hitbox.collisions > 0 then color = gfx.COLOR_YELLOW end
         local cmd = {
@@ -184,9 +184,12 @@ function M.draw(ecs, dt)
             color = gfx.COLOR_WHITE,
             alpha = 0.6,
         }
-        gfx.text(tostring(#v.hitbox.collisions), x + 3, y - 5, gfx.COLOR_WHITE)
+        --TODO add a camera function for text?
+        local textx, texty = State.camera:project_xy(v.gpos.x, v.gpos.y)
+        gfx.text(tostring(#v.hitbox.collisions), textx + 3, texty - 5, gfx.COLOR_WHITE)
+
         if v.hitbox.offset ~= nil then
-            x, y = State.camera:project_xy(v.gpos.x - v.hitbox.offset.x, v.gpos.y - v.hitbox.offset.y)
+            x, y = v.gpos.x - v.hitbox.offset.x, v.gpos.y - v.hitbox.offset.y
         end
         State.camera:queue_draw {
             x = x,

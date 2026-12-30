@@ -22,12 +22,55 @@ M.state = {
 
 
 
+Test_cfg_3 = {
+    data = function(i, icount)
+        return {
+            spawner = SPAWN {
+                data = function(j, jcount)
+                    return {
+                        rot = ROT.DOWN + j * REV * 0.2 / jcount,
+                        vel = VEC2(i * 10 + 40, 0),
+                        lifespan = 4,
+                        hitbox = HITBOX.CIRC(nil, 1, 5),
+                        health = HEALTH(30),
+                    }
+                end,
+                repeat_type = M.repeat_type.REMOVE,
+                imax = i + 1,
+                imin = -i - 1,
+                idelay = 0,
+            }
+        }
+    end,
+    repeat_type = M.repeat_type.REMOVE,
+    start_delay = 0.25,
+    loop_delay = 5,
+    imin = 2,
+    imax = 6,
+    idelay = 0.5,
+}
 
+local test_data_2 = function(i, icount)
+    local cfg = table.copy(Test_cfg)
+    cfg.imin, cfg.imax = 0, i * 2 + 3
+    return {
+        hitbox = HITBOX.CIRC(nil, nil, 12),
+        spawner = SPAWN(cfg),
+    }
+end
+Test_cfg_2 = {
+    data = test_data_2,
+    repeat_type = M.repeat_type.REMOVE,
+    start_delay = 0.25,
+    loop_delay = 5,
+    imax = 5,
+    idelay = 2,
+}
 
 local test_data = function(i, icount)
     return {
-        pos = VEC2(i * 3, 0),
-        rot = ROT.DOWN + i * REV * 2 / icount,
+        --pos = VEC2(i * 3, 0),
+        rot = ROT.DOWN + i * REV * 1 / icount,
         vel = VEC2(i * 0.5 + 30, 0),
         lifespan = 4,
         hitbox = HITBOX.CIRC(nil, 1, 15),
@@ -42,7 +85,7 @@ Test_cfg = {
     --pos_offset = M.pos_offset.RELATIVE, -- implied by default
     imin = -15, --inclusive   -- implied to 0 by default
     imax = 15,  --inclusive
-    iinc = 1,
+    iinc = 1,   -- implied to 1 by default
     idelay = 0.08,
 }
 
@@ -63,7 +106,7 @@ Test_cfg = {
 local create_component = function(_, cfg)
     local sp = {
         data = cfg.data,
-        repeat_type = cfg.repeat_type or M.repeat_type.ONCE,
+        repeat_type = cfg.repeat_type or M.repeat_type.REMOVE,
         state = M.state.INITIAL_DELAY,
         time_left = cfg.start_delay or 0,
         loop_delay = cfg.loop_delay or 0,
@@ -82,6 +125,7 @@ end
 
 local function spawn(offset_x, offset_y, data, i, icount)
     local E = data(i, icount)
+    if E.pos == nil then E.pos = VEC2(0, 0) end
     E.pos.x = E.pos.x + offset_x
     E.pos.y = E.pos.y + offset_y
 

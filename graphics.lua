@@ -82,6 +82,7 @@ M.align = {
 ---@field x             number
 ---@field y             number
 ---@field z             integer --layer
+---@field screen_coord  boolean -- if true x, y are screen coordinates, else projects to camera position
 ---@field size?         number -- generic number that acts as both w, h and 2*r
 ---@field r?            number
 ---@field w?            number
@@ -94,7 +95,6 @@ M.align = {
 
 function M.drawn_layer_insert(self, cmd)
     local z = cmd.z or 0
-    print("z " .. z)
     if self.drawn_layer[z] == nil then self.drawn_layer[z] = {} end
     table.insert(self.drawn_layer[z], cmd)
 end
@@ -121,9 +121,19 @@ function M.camera_draw(self)
         gfx.text("layer " .. z, 240, 0 + l * 20, gfx.COLOR_YELLOW)
         gfx.text("count " .. #self.drawn_layer[z], 240, 10 + l * 20, gfx.COLOR_YELLOW)
         for i, cmd in ipairs(self.drawn_layer[z]) do
+            local x = (cmd.x or 0) + (cmd.tx or 0) * usagi.SPRITE_SIZE
+            local y = (cmd.y or 0) + (cmd.ty or 0) * usagi.SPRITE_SIZE
+            if cmd.screen_coord ~= true then
+                x, y = self:project_xy(x, y)
+            end
+
+            local w, h, size = nil, nil, nil
+            if cmd.w ~= nil or cmd.tw ~= nil then w = (cmd.w or 0) + (cmd.tw or 0) * usagi.SPRITE_SIZE end
+            if cmd.h ~= nil or cmd.th ~= nil then h = (cmd.h or 0) + (cmd.th or 0) * usagi.SPRITE_SIZE end
+            if cmd.size ~= nil or cmd.tsize ~= nil then size = (cmd.size or 0) + (cmd.tsize or 0) * usagi.SPRITE_SIZE end
+
             if cmd.t == M.cmd_type.CIRC then
-                local r = cmd.r or cmd.size / 2
-                local x, y = cmd.x, cmd.y
+                local r = cmd.r or size / 2
                 local color, alpha = cmd.color, cmd.alpha
                 --align
                 local al = cmd.align
@@ -148,9 +158,7 @@ function M.camera_draw(self)
                     gfx.circ(x, y, r, color, alpha)
                 end
             elseif cmd.t == M.cmd_type.RECT then
-                local x, y = cmd.x, cmd.y
-                local w = cmd.w or cmd.size
-                local h = cmd.h or cmd.size
+                if w == nil or h == nil then w, h = size, size end
                 local color, alpha = cmd.color, cmd.alpha
                 --align
                 local al = cmd.align
@@ -175,31 +183,30 @@ function M.camera_draw(self)
                     gfx.rect(x, y, w, h, color, alpha)
                 end
             elseif cmd.t == M.cmd_type.CROSS then
-                local x, y = cmd.x, cmd.y
-                local w = cmd.r or math.ceil((cmd.w or cmd.size) / 2)
-                local h = cmd.r or math.ceil((cmd.h or cmd.size) / 2)
+                local ww = cmd.r or math.ceil((w or size) / 2)
+                local hh = cmd.r or math.ceil((h or size) / 2)
                 local color, alpha = cmd.color, cmd.alpha
                 --align
                 local al = cmd.align
                 if al == nil then goto draw end
                 if al == M.align.TOP_LEFT or al == M.align.MID_LEFT or al == M.align.BOT_LEFT then
-                    x = x + w
+                    x = x + ww
                 elseif al == M.align.TOP_RIGHT or al == M.align.MID_RIGHT or al == M.align.BOT_RIGHT then
-                    x = x - w
+                    x = x - ww
                 end
                 if al == M.align.TOP_LEFT or al == M.align.TOP_MID or al == M.align.TOP_RIGHT then
-                    y = y + h
+                    y = y + hh
                 elseif al == M.align.BOT_LEFT or al == M.align.BOT_MID or al == M.align.BOT_RIGHT then
-                    y = y - h
+                    y = y - hh
                 end
                 --draw
                 ::draw::
-                local x1 = x - w - 1
+                local x1 = x - ww - 1
                 local xc = x
-                local x2 = x + w
-                local y1 = y - h - 1
+                local x2 = x + ww
+                local y1 = y - hh - 1
                 local yc = y
-                local y2 = y + h
+                local y2 = y + hh
                 if cmd.thickness ~= nil then
                     gfx.line_ex(x1, yc, x2, yc, cmd.thickness, color, alpha)
                     gfx.line_ex(xc, y1, xc, y2, cmd.thickness, color, alpha)
@@ -207,6 +214,8 @@ function M.camera_draw(self)
                     gfx.line(x1, yc, x2, yc, color, alpha)
                     gfx.line(xc, y1, xc, y2, color, alpha)
                 end
+            elseif cmd.t == M.cmd_type.SPRITE then
+
             else
                 error("not implemented cmd_type" .. tostring(cmd.t))
             end
