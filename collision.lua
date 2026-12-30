@@ -159,7 +159,7 @@ function M.draw(ecs, dt)
         local cmd = {
             x = x,
             y = y,
-            z = z,
+            z = z + 1,
             fill = true,
             color = color,
             alpha = 0.35,

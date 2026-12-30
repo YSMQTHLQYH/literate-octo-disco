@@ -21,6 +21,7 @@ COLLISION = require("collision")
 HEALTH = require("health")
 DAMAGE = require("damage")
 PROJECTILE = require("projectile")
+LIFESPAN = require("lifespan")
 
 SPAWN = require("spawner")
 
@@ -35,7 +36,7 @@ function Debug_update(ecs, dt)
 	if input.pressed(input.BTN1) then
 		--M.create_entity { ecs = ecs, pos = { 0, 1 } }
 		local sp = State.ecs:create {
-			pos = VEC2.new(math.random(-140, 140), math.random(-100, 100)),
+			pos = VEC2.new(math.random(-40, 40), math.random(-30, 30)),
 			vel = VEC2.new(math.random() - 0.5, math.random() - 0.5) * 5,
 			health = HEALTH(10),
 			spawner = SPAWN(Test_cfg)
@@ -193,7 +194,7 @@ function Debug_draw(ecs, dt)
 
 	for i, v in ipairs(State.ecs.ent) do
 		if v.gpos == nil then goto continue end
-		local z = i
+		local z = 10
 		local x, y = State.camera:project_xy(v.gpos.x, v.gpos.y)
 
 		State.camera:queue_draw {
@@ -202,7 +203,8 @@ function Debug_draw(ecs, dt)
 			z = z,
 			t = GFX.cmd_type.CIRC,
 			size = 100,
-			color = gfx.COLOR_RED
+			color = gfx.COLOR_RED,
+			alpha = 0.2,
 		}
 		::continue::
 	end
@@ -222,6 +224,7 @@ function _init()
 		{ _table = "SPAWN",      func = "update" },
 		{ _table = "PROJECTILE", func = "update" },
 		{ _table = "HEALTH",     func = "update" },
+		{ _table = "LIFESPAN",   func = "update" },
 	}
 	State.ecs.draw = {
 		{ _table = "COLLISION", func = "draw" },

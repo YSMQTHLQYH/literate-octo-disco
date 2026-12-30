@@ -46,7 +46,7 @@ function M.draw(ecs, dt)
         State.camera:queue_draw {
             x = x - offset_x,
             y = y - offset_y,
-            z = 20001,
+            z = 20000,
             t = GFX.cmd_type.RECT,
             fill = true,
             w = w * ratio,
@@ -57,7 +57,7 @@ function M.draw(ecs, dt)
         State.camera:queue_draw {
             x = x - offset_x,
             y = y - offset_y,
-            z = 20000,
+            z = 20001,
             t = GFX.cmd_type.RECT,
             fill = true,
             w = w,

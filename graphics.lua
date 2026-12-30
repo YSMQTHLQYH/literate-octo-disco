@@ -94,6 +94,7 @@ M.align = {
 
 function M.drawn_layer_insert(self, cmd)
     local z = cmd.z or 0
+    print("z " .. z)
     if self.drawn_layer[z] == nil then self.drawn_layer[z] = {} end
     table.insert(self.drawn_layer[z], cmd)
 end
@@ -113,7 +114,8 @@ function M.camera_draw(self)
     -- actually draw
     local order = {}
     for k, _ in pairs(self.drawn_layer) do table.insert(order, k) end
-    table.sort(order)
+    -- order is backwards so +Z is behind, just to keep coordinates right handed
+    table.sort(order, function(a, b) return a > b end)
     for l, z in ipairs(order) do
         --draw the list here
         gfx.text("layer " .. z, 240, 0 + l * 20, gfx.COLOR_YELLOW)
