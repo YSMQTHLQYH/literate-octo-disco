@@ -34,6 +34,8 @@ function M.create_entity(self, arg)
 	table.insert(self.ent, ent)
 	self.id[id] = #self.ent -- always inserted at the end
 	self.next_id = id + 1
+	ent.index = #self.ent
+	if ent.gpos == nil and ent.pos ~= nil then ent.gpos = ent.pos end
 	return ent
 end
 
@@ -108,9 +110,17 @@ function M.update(ecs, dt)
 		end
 	end
 
+	if usagi.IS_DEV then
+		--sanity check
+		for i, e in ipairs(State.ecs.ent) do
+			if i ~= e.index then error("wrong index" .. i .. " " .. e.index) end
+		end
+	end
+
+
 	-- removal is separate from other systems to guarantee it happens last
 	local remove_array = {}
-	for i, ent in pairs(ecs.ent) do
+	for i, ent in ipairs(ecs.ent) do
 		if ent.queued_for_remove == true then
 			table.insert(remove_array, i)
 		end

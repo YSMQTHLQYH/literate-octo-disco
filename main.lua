@@ -10,6 +10,12 @@ function _config()
 	}
 end
 
+-- why is there not a built in function for these?
+SPRITE_SHEET_WIDTH = 352
+SPRITE_SHEET_HEIGHT = 144
+SPRITE_SHEET_TILE_COUNT_X = SPRITE_SHEET_WIDTH / usagi.SPRITE_SIZE
+SPRITE_SHEET_TILE_COUNT_Y = SPRITE_SHEET_HEIGHT / usagi.SPRITE_SIZE
+
 VEC2 = require("vector") --vector2 (hump.vector)
 --MAF = require("maf") --vector3 (MAF) not actually using it here but I'll keep this line as a reminder if I need it later
 
@@ -19,6 +25,7 @@ ECS = require("ecs")
 GFX = require("graphics")
 POS = require("position")
 COLLISION = require("collision")
+TILEMAP = require("tilemap")
 HEALTH = require("health")
 DAMAGE = require("damage")
 PROJECTILE = require("projectile")
@@ -210,16 +217,23 @@ function Debug_draw(ecs, dt)
 		::continue::
 	end
 
-	State.camera:queue_draw {
-		tx = 1,
-		ty = 0,
-		z = -1,
-		screen_coord = true,
-		t = GFX.cmd_type.RECT,
-		size = usagi.SPRITE_SIZE,
-		color = gfx.COLOR_RED,
-		alpha = 12,
-	}
+	if State.show_sprite_sheet == nil then State.show_sprite_sheet = false end
+	if input.key_pressed(input.KEY_I) then State.show_sprite_sheet = not State.show_sprite_sheet end
+	if State.show_sprite_sheet == true then
+		for j = 0, SPRITE_SHEET_TILE_COUNT_Y - 1 do
+			for i = 1, SPRITE_SHEET_TILE_COUNT_X do
+				State.camera:queue_draw {
+					tx = i - 20 - 1,
+					ty = j - 15,
+					z = 10000,
+					screen_coord = false,
+					t = GFX.cmd_type.SPR,
+					index = i + j * SPRITE_SHEET_TILE_COUNT_X,
+					alpha = 12,
+				}
+			end
+		end
+	end
 end
 
 function _init()
@@ -232,6 +246,7 @@ function _init()
 	}
 	State.ecs.update = {
 		{ _table = "POS",        func = "update" },
+		{ _table = "TILEMAP",    func = "update_layer" },
 		{ _table = "COLLISION",  func = "update" },
 		{ _table = "SPAWN",      func = "update" },
 		{ _table = "PROJECTILE", func = "update" },
@@ -241,11 +256,18 @@ function _init()
 	State.ecs.draw = {
 		{ _table = "COLLISION", func = "draw" },
 		{ _table = "HEALTH",    func = "draw" },
+		--{ _table = "TILEMAP",   func = "draw_layer" },
+		{ _table = "GFX",       func = "draw_component" }, -- generic simple draw
 	}
 	if usagi.IS_DEV then
 		table.insert(State.ecs.update, { _table = nil, func = "Debug_update" })
 		table.insert(State.ecs.draw, { _table = nil, func = "Debug_draw" })
 	end
+	State.ecs:create {
+		pos = VEC2(usagi.GAME_W / 2, usagi.GAME_H / 2),
+		tilemap_layer = TILEMAP.LAYER(TILEMAP.test_tilemap_data, 1, 1),
+		health = HEALTH(1),
+	}
 end
 
 function _update(dt)
@@ -253,7 +275,7 @@ function _update(dt)
 end
 
 function _draw(dt)
-	gfx.clear(gfx.COLOR_BLACK)
+	gfx.clear(gfx.COLOR_DARK_GRAY)
 	gfx.text("Hello, Usagi!", 10, 10, gfx.COLOR_WHITE)
 	ECS.draw(State.ecs, dt)
 	GFX.camera_draw(State.camera)

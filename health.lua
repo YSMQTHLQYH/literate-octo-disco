@@ -35,7 +35,7 @@ function M.draw(ecs, dt)
         --skip full hp bars
         if hp == mhp then goto next_ent end
 
-        local x, y = State.camera:project_xy(e.gpos.x, e.gpos.y)
+        local x, y = e.gpos.x, e.gpos.y
         local w, h = mhp * 4, 4
         local ratio = hp / mhp
         local align = GFX.align.MID_LEFT

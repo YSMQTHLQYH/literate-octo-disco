@@ -9,7 +9,7 @@ M.hitbox_type = {
 HITBOX.TYPE_CIRC = M.hitbox_type.CIRC
 HITBOX.TYPE_AABB = M.hitbox_type.AABB
 
----@class hitbox
+---@class COLLISION.hitbox
 ---@field t             COLLISION.hitbox_type
 ---@field layer         table -- layer this hitbox is on                    -- array of layer indexes
 ---@field mask          table -- layer this hitbox checks for collisions    -- array of layer indexes
@@ -47,6 +47,7 @@ function HITBOX.CIRC(layer, mask, r, offset)
         mask = m,
         r = r,
         offset = offset,
+        collisions = {},
     }
     return hitbox
 end
@@ -58,6 +59,7 @@ function HITBOX.AABB(layer, mask, w, h, offset)
         layer = l,
         mask = m,
         offset = offset,
+        collisions = {},
     }
     return M.hitbox_AABB_size(hitbox, w, h)
 end
@@ -85,6 +87,8 @@ function M.update(ecs, dt)
     end
     for i, e in ipairs(ecs.ent) do
         if e.hitbox == nil then goto next_ent end
+        if e.gpos == nil then error("missing gpos on " .. usagi.dump(e)) end
+
         local this = { x = e.gpos.x, y = e.gpos.y, r = e.hitbox.r }
         if e.hitbox.offset ~= nil then
             this.x = this.x - e.hitbox.offset.x
@@ -94,8 +98,11 @@ function M.update(ecs, dt)
             if layers[l] == nil then goto next_layer end
 
             for _, target_i in ipairs(layers[l]) do
-                if i == target_i then goto next_target end                                 -- no self collisions
+                if i == target_i then goto next_target end -- no self collisions
                 local target = ecs.ent[target_i]
+                if target == nil then error("nil target") end
+                if target.index == nil then error(usagi.dump(target)) end
+
                 local that = { x = target.gpos.x, y = target.gpos.y, r = target.hitbox.r } --I named the other one this...
                 if target.hitbox.offset ~= nil then
                     that.x = that.x - target.hitbox.offset.x
@@ -134,7 +141,10 @@ function M.update(ecs, dt)
                 goto next_target
 
                 ::collision::
-                if target.index ~= target_i then error("index of colliding object doesn't match") end --will probably delete
+                if target.index ~= target_i then
+                    error("index of colliding object doesn't match: " ..
+                        tostring(target.index) .. " " .. tostring(target_i))
+                end --will probably delete
                 table.insert(e.hitbox.collisions, target_i)
 
                 ::next_target::
@@ -149,20 +159,24 @@ end
 
 function M.draw(ecs, dt)
     if not usagi.IS_DEV then return end
-    local z = 10000
+    local z = -10
 
     for i, v in ipairs(State.ecs.ent) do
         if v.hitbox == nil or v.gpos == nil then goto continue end
-        local x, y = v.gpos.x, v.gpos.y
+        local xbase, ybase = v.gpos.x, v.gpos.y
+        local xoff, yoff = xbase, ybase
+        if v.hitbox.offset ~= nil then
+            xoff, yoff = v.gpos.x - v.hitbox.offset.x, v.gpos.y - v.hitbox.offset.y
+        end
         local color = gfx.COLOR_GREEN
         if #v.hitbox.collisions > 0 then color = gfx.COLOR_YELLOW end
         local cmd = {
-            x = x,
-            y = y,
+            x = xoff,
+            y = yoff,
             z = z + 1,
             fill = true,
             color = color,
-            alpha = 0.35,
+            alpha = 0.75,
         }
         if v.hitbox.t == HITBOX.TYPE_CIRC then
             cmd.t = GFX.cmd_type.CIRC
@@ -176,24 +190,21 @@ function M.draw(ecs, dt)
         end
         State.camera:queue_draw(cmd)
         State.camera:queue_draw {
-            x = x,
-            y = y,
+            x = xbase,
+            y = ybase,
             z = z,
             t = GFX.cmd_type.CROSS,
             r = 2,
             color = gfx.COLOR_WHITE,
-            alpha = 0.6,
+            alpha = 0.8,
         }
         --TODO add a camera function for text?
         local textx, texty = State.camera:project_xy(v.gpos.x, v.gpos.y)
         gfx.text(tostring(#v.hitbox.collisions), textx + 3, texty - 5, gfx.COLOR_WHITE)
 
-        if v.hitbox.offset ~= nil then
-            x, y = v.gpos.x - v.hitbox.offset.x, v.gpos.y - v.hitbox.offset.y
-        end
         State.camera:queue_draw {
-            x = x,
-            y = y,
+            x = xoff,
+            y = yoff,
             z = z,
             t = GFX.cmd_type.CROSS,
             r = 3,

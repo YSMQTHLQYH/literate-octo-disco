@@ -60,7 +60,7 @@ end
 M.cmd_type = {
     CIRC = 1,
     RECT = 2,
-    SPRITE = 3,
+    SPR = 3,
     LINE = 4,
     CROSS = 5,
 }
@@ -91,6 +91,7 @@ M.align = {
 ---@field alpha?        number --nil for alpha 1 (opaque)
 ---@field thickness?    number
 ---@field fill?         boolean
+---@field index?        integer --sprite index for spr()
 ---@field align?        GFX.align --nil for whatever is defualt for cmd_type
 
 function M.drawn_layer_insert(self, cmd)
@@ -158,7 +159,7 @@ function M.camera_draw(self)
                     gfx.circ(x, y, r, color, alpha)
                 end
             elseif cmd.t == M.cmd_type.RECT then
-                if w == nil or h == nil then w, h = size, size end
+                if w == nil or h == nil then w, h = size or 1, size or 1 end
                 local color, alpha = cmd.color, cmd.alpha
                 --align
                 local al = cmd.align
@@ -214,8 +215,15 @@ function M.camera_draw(self)
                     gfx.line(x1, yc, x2, yc, color, alpha)
                     gfx.line(xc, y1, xc, y2, color, alpha)
                 end
-            elseif cmd.t == M.cmd_type.SPRITE then
-
+            elseif cmd.t == M.cmd_type.SPR then
+                local tw = cmd.tw or cmd.tsize or 1
+                local th = cmd.th or cmd.tsize or 1
+                local sw, sh = tw * usagi.SPRITE_SIZE, th * usagi.SPRITE_SIZE
+                local idx = cmd.index
+                local sc, sr = (idx - 1) % SPRITE_SHEET_TILE_COUNT_X, math.floor((idx - 1) / SPRITE_SHEET_TILE_COUNT_X)
+                local sx, sy = sc * usagi.SPRITE_SIZE, sr * usagi.SPRITE_SIZE
+                --TODO align
+                gfx.sspr(sx, sy, sw, sh, x, y, cmd.alpha)
             else
                 error("not implemented cmd_type" .. tostring(cmd.t))
             end
@@ -223,6 +231,23 @@ function M.camera_draw(self)
     end
     -- cleanup for next frame
     self.drawn_layer = {}
+end
+
+function M.draw_component(ecs, dt)
+    for _, e in ipairs(ecs.ent) do
+        if e.draw_cmd == nil then goto next_ent end
+
+        local cmd = table.copy(e.draw_cmd)
+        local x, y = cmd.x or 0, cmd.y or 0
+        if e.gpos ~= nil then
+            x = x + e.gpos.x
+            y = y + e.gpos.y
+        end
+        cmd.x, cmd.y = x, y
+        State.camera:queue_draw(cmd)
+
+        ::next_ent::
+    end
 end
 
 return M

@@ -141,7 +141,6 @@ function M.update(ecs, dt)
         t = t - dt
 
         while t <= 0 do --ready to do something
-            print("do the thing " .. tostring(sp.state))
             if sp.state == M.state.INITIAL_DELAY then
                 sp.state = M.state.MAIN
             elseif sp.state == M.state.MAIN then
@@ -153,18 +152,15 @@ function M.update(ecs, dt)
                 end
                 if sp.i == nil then
                     spawn(x, y, sp.data)
-                    print("Spawning the one thing")
                     sp.state = M.state.DONE
                     goto continue
                 end
                 spawn(x, y, sp.data, sp.i, sp.icount)
-                print("Spawning i: " .. tostring(sp.i))
                 t = t + sp.idelay
                 sp.i = sp.i + sp.iinc
                 if sp.i > sp.imax then
                     sp.i = sp.imin --loop, might be redundant most of the time
                     sp.state = M.state.DONE
-                    print("done")
                 end
             elseif sp.state == M.state.DONE then
                 -- done, repeat or get rid of spawner
