@@ -86,6 +86,7 @@ function Debug_update(ecs, dt)
 		}
 	end
 
+	if input.key_pressed(input.KEY_U) then Debug.show_hitboxes = not Debug.show_hitboxes end
 
 	if input.key_held(input.KEY_LSHIFT) then
 		local camspeed = 100 * dt
@@ -101,7 +102,6 @@ function Debug_update(ecs, dt)
 	end
 end
 
-Test_align = nil
 local function draw_align_test(align)
 	local cmd = {
 		t = GFX.cmd_type.RECT,
@@ -148,11 +148,11 @@ end
 
 function Debug_draw(ecs, dt)
 	if input.key_pressed(input.KEY_O) then
-		if Test_align == nil then Test_align = 0 end
-		Test_align = Test_align + 1
-		if Test_align > 9 then Test_align = 1 end
+		if Debug.align_test == nil then Debug.align_test = 0 end
+		Debug.align_test = Debug.align_test + 1
+		if Debug.align_test > 9 then Debug.align_test = nil end
 	end
-	if Test_align ~= nil then draw_align_test(Test_align) end
+	if Debug.align_test ~= nil then draw_align_test(Debug.align_test) end
 
 	local x1, y1, x2, y2 = UTIL.rect_to_points_vars(0, 0, usagi.GAME_W, usagi.GAME_H)
 	State.camera:line(x1 - 20, y1, x2 + 20, y1, gfx.COLOR_RED)
@@ -202,7 +202,7 @@ function Debug_draw(ecs, dt)
 
 
 	for i, v in ipairs(State.ecs.ent) do
-		if v.gpos == nil then goto continue end
+		if v.gpos == nil or v.draw_cmd ~= nil then goto continue end
 		local z = 10
 
 		State.camera:queue_draw {
@@ -210,16 +210,16 @@ function Debug_draw(ecs, dt)
 			y = v.gpos.y,
 			z = z,
 			t = GFX.cmd_type.CIRC,
-			size = 100,
+			size = 5,
 			color = gfx.COLOR_RED,
-			alpha = 0.2,
+			alpha = 0.5,
 		}
 		::continue::
 	end
 
-	if State.show_sprite_sheet == nil then State.show_sprite_sheet = false end
-	if input.key_pressed(input.KEY_I) then State.show_sprite_sheet = not State.show_sprite_sheet end
-	if State.show_sprite_sheet == true then
+	if Debug.show_sprite_sheet == nil then Debug.show_sprite_sheet = false end
+	if input.key_pressed(input.KEY_I) then Debug.show_sprite_sheet = not Debug.show_sprite_sheet end
+	if Debug.show_sprite_sheet == true then
 		for j = 0, SPRITE_SHEET_TILE_COUNT_Y - 1 do
 			for i = 1, SPRITE_SHEET_TILE_COUNT_X do
 				State.camera:queue_draw {
@@ -263,9 +263,16 @@ function _init()
 		table.insert(State.ecs.update, { _table = nil, func = "Debug_update" })
 		table.insert(State.ecs.draw, { _table = nil, func = "Debug_draw" })
 	end
+	Debug = {
+		selected_entity = 0,
+		align_test = nil,
+		show_sprite_sheet = false,
+		show_hitboxes = false,
+
+	}
 	State.ecs:create {
-		pos = VEC2(usagi.GAME_W / 2, usagi.GAME_H / 2),
-		tilemap_layer = TILEMAP.LAYER(TILEMAP.test_tilemap_data, 1, 1),
+		pos = VEC2(-usagi.GAME_W / 2, -usagi.GAME_H / 2),
+		tilemap_layer = TILEMAP.LAYER(TILEMAP.test_tilemap_data, 1, nil),
 		health = HEALTH(1),
 	}
 end

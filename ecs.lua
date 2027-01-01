@@ -91,7 +91,9 @@ local function base_component_update(ecs, dt)
 			if ecs.id[e.parent_id] == nil then
 				e.queued_for_remove = true
 			else
-				ecs.id[e.parent_id].child_count = ecs.id[e.parent_id].child_count + 1
+				--print(usagi.dump(ecs.id), e.parent_id, usagi.dump(ecs:ent_id(e.parent_id)))
+				ecs:ent_id(e.parent_id).child_count = ecs:ent_id(e.parent_id).child_count + 1
+				--ecs.id[e.parent_id].child_count = ecs.id[e.parent_id].child_count + 1
 			end
 		end
 		if e.gpos == nil and e.pos ~= nil then e.gpos = e.pos end

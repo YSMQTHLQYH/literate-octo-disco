@@ -158,7 +158,7 @@ function M.update(ecs, dt)
 end
 
 function M.draw(ecs, dt)
-    if not usagi.IS_DEV then return end
+    if not Debug.show_hitboxes then return end
     local z = -10
 
     for i, v in ipairs(State.ecs.ent) do

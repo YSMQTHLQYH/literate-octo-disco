@@ -2,7 +2,8 @@ local M = {}
 
 
 M.test_tilemap_data = {
-    { 1,  2,  3,  4,  5 },
+    { 1,  2,  3,  4,  5, 5, 5, 6 },
+    { 1,  2,  3,  4,  5, 5, 5, 6 },
     { 31, 32, 33, 34, 35 },
 }
 
@@ -27,7 +28,8 @@ function M.LAYER(data, collision_layer, collision_mask, tile_width, tile_height)
     }
 end
 
-local function create_tile_entities(tl, ecs)
+local function create_tile_entities(tilemap_entity, ecs)
+    local tl = tilemap_entity.tilemap_layer
     tl.tiles = {}
     local tw = tl.tile_width * usagi.SPRITE_SIZE
     local th = tl.tile_height * usagi.SPRITE_SIZE
@@ -39,12 +41,12 @@ local function create_tile_entities(tl, ecs)
             if tile == nil or tile == 0 then goto continue end
             local ent = ecs:create {
                 pos = VEC2((x - 1) * tw, (y - 1) * th),
-                parent_id = tl.id,
+                parent_id = tilemap_entity.id,
                 hitbox = HITBOX.AABB(tl.collision_layer, tl.collision_mask, tw, th, offset),
                 draw_cmd = { z = 10, t = GFX.cmd_type.SPR, index = tile, alpha = 1 },
             }
             tl.tiles[y][x] = ent.id
-            print(x, y, ent.id)
+            print(x, y, ent.id, ent.parent_id)
             ::continue::
         end
     end
@@ -57,7 +59,7 @@ function M.update_layer(ecs, dt)
 
         local tl = e.tilemap_layer
         if tl.tiles == nil then
-            create_tile_entities(tl, ecs)
+            create_tile_entities(e, ecs)
         end
 
         if input.key_pressed(input.KEY_1) then print(usagi.dump(ecs.id)) end
@@ -68,7 +70,7 @@ function M.update_layer(ecs, dt)
                 end
             end
             tl.tiles = {}
-            create_tile_entities(tl, ecs)
+            create_tile_entities(e, ecs)
         end
 
 
