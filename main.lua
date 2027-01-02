@@ -97,8 +97,27 @@ function Debug_update(ecs, dt)
 		if input.key_pressed(input.KEY_LCTRL) then State.camera.pos = VEC2(0, 0) end
 	end
 
-	for i, v in ipairs(State.ecs.ent) do
-		--v.pos = v.pos + v.vel / 60
+	if input.key_pressed(input.KEY_Y) then Debug.show_tilemap_layer_load_area = not Debug.show_tilemap_layer_load_area end
+	if Debug.show_tilemap_layer_load_area then
+		local ent
+		for _, e in ipairs(ecs.ent) do
+			if e.tilemap_layer ~= nil then
+				ent = e
+				break
+			end
+		end
+		local tl = ent.tilemap_layer
+		if input.key_held(input.KEY_LALT) then
+			if input.pressed(input.UP) then tl.loaded_area.y2 = tl.loaded_area.y2 - 1 end
+			if input.pressed(input.DOWN) then tl.loaded_area.y2 = tl.loaded_area.y2 + 1 end
+			if input.pressed(input.LEFT) then tl.loaded_area.x2 = tl.loaded_area.x2 - 1 end
+			if input.pressed(input.RIGHT) then tl.loaded_area.x2 = tl.loaded_area.x2 + 1 end
+		else
+			if input.pressed(input.UP) then tl.loaded_area.y1 = tl.loaded_area.y1 - 1 end
+			if input.pressed(input.DOWN) then tl.loaded_area.y1 = tl.loaded_area.y1 + 1 end
+			if input.pressed(input.LEFT) then tl.loaded_area.x1 = tl.loaded_area.x1 - 1 end
+			if input.pressed(input.RIGHT) then tl.loaded_area.x1 = tl.loaded_area.x1 + 1 end
+		end
 	end
 end
 
@@ -254,10 +273,11 @@ function _init()
 		{ _table = "LIFESPAN",   func = "update" },
 	}
 	State.ecs.draw = {
-		{ _table = "COLLISION", func = "draw" },
 		{ _table = "HEALTH",    func = "draw" },
-		--{ _table = "TILEMAP",   func = "draw_layer" },
 		{ _table = "GFX",       func = "draw_component" }, -- generic simple draw
+		--debug only
+		{ _table = "COLLISION", func = "draw" },
+		{ _table = "TILEMAP",   func = "draw_layer" },
 	}
 	if usagi.IS_DEV then
 		table.insert(State.ecs.update, { _table = nil, func = "Debug_update" })
@@ -268,11 +288,11 @@ function _init()
 		align_test = nil,
 		show_sprite_sheet = false,
 		show_hitboxes = false,
-
+		show_tilemap_layer_load_area = true,
 	}
 	State.ecs:create {
 		pos = VEC2(-usagi.GAME_W / 2, -usagi.GAME_H / 2),
-		tilemap_layer = TILEMAP.LAYER(TILEMAP.test_tilemap_data, 1, nil),
+		tilemap_layer = TILEMAP.LAYER(TILEMAP.test_tilemap_data, 10, 1, nil),
 		health = HEALTH(1),
 	}
 end

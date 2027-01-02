@@ -93,6 +93,11 @@ M.align = {
 ---@field fill?         boolean
 ---@field index?        integer --sprite index for spr()
 ---@field align?        GFX.align --nil for whatever is defualt for cmd_type
+--used for coordinates in tiles instead of pixels (actually added to pixel coordinates as an offset)
+---@field tx            integer
+---@field ty            integer
+---@field tw            integer
+---@field th            integer
 
 function M.drawn_layer_insert(self, cmd)
     local z = cmd.z or 0
